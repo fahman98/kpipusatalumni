@@ -127,6 +127,26 @@ export async function asetAdminGuard() {
     return null;
 }
 
+// ---- Backup (api.js downloadFullBackup) -------------------------------------
+// Every aset collection once, for the admin's full backup file. Reads only.
+// Each collection becomes { docId: data }; the checks of each cycle sit
+// under semakan[kitaranId]. Throws when this account may not read them.
+export async function readAsetBackup() {
+    const all = async (ref) => {
+        const snap = await ref.get();
+        const out = {};
+        snap.docs.forEach(d => { out[d.id] = d.data(); });
+        return out;
+    };
+    const [aset, bilik, tetapan, kitaran] = await Promise.all([
+        all(col('aset')), all(col('aset-bilik')), all(col('aset-tetapan')), all(col('aset-kitaran'))]);
+    const ids = Object.keys(kitaran);
+    const lists = await Promise.all(ids.map(id => all(semakanCol(id))));
+    const semakan = {};
+    ids.forEach((id, i) => { semakan[id] = lists[i]; });
+    return { aset, bilik, tetapan, kitaran, semakan };
+}
+
 // Firestore allows 500 writes per batch; stay well under it
 const BATCH_LIMIT = 450;
 async function commitInBatches(ops) {

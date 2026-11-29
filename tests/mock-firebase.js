@@ -23,6 +23,8 @@
 //                     (one inactive), cycle k-1 "Semakan 2/2026" active with
 //                     two checks, closed cycle k-0 "Semakan 1/2026"
 //   window.__ASET_RULES_OPEN  the guest probe of the aset rules is NOT refused
+//   window.__ASET_DENIED  every read of the aset collections is refused, as
+//                     for a signed-in account outside isAset()
 // The aset collections are a small live store: set / update / delete (also
 // in batches) change it and fire every onSnapshot listener again, and each
 // is recorded in window.__aset [{ op, k, d, merge }]. window.__mockAset(op,
@@ -196,9 +198,14 @@
     }
     window.__mockAset = (op, k, d) => asetWrite(op, k, d, { merge: op === 'set' });
     const listen = (fire) => { asetListeners.add(fire); setTimeout(fire, 100); return () => asetListeners.delete(fire); };
+    const denied = () => {
+        const err = new Error('Missing or insufficient permissions.');
+        err.code = 'permission-denied';
+        return err;
+    };
     const asetDocRef = (k) => ({
         _k: k,
-        get: async () => snap(k),
+        get: async () => { if (window.__ASET_DENIED) throw denied(); return snap(k); },
         onSnapshot: (cb) => listen(() => cb(snap(k))),
         set: async (d, o) => asetWrite('set', k, d, o),
         update: async (d) => asetWrite('update', k, d),
@@ -227,7 +234,7 @@
             if (isAsetKey(ck + '/')) {
                 return {
                     doc: (id) => asetDocRef(ck + '/' + id),
-                    get: async () => colSnap(ck),
+                    get: async () => { if (window.__ASET_DENIED) throw denied(); return colSnap(ck); },
                     onSnapshot: (cb) => listen(() => cb(colSnap(ck)))
                 };
             }

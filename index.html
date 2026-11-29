@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Dashboard KPI Pusat Alumni UPSI | Sistem Pemantauan Prestasi</title>
-    <meta name="description" content="Pantau prestasi KPI Pusat Alumni UPSI secara masa nyata — data suku tahunan, analitik, dan laporan komprehensif.">
+    <meta name="description" content="Pantau prestasi KPI Pusat Alumni UPSI secara masa nyata: data suku tahunan, analitik dan laporan komprehensif.">
     <link rel="icon" type="image/png" href="./images/favicon-64.png">
 
     <!-- Open Graph / WhatsApp / Telegram Preview -->
@@ -13,7 +13,7 @@
     <meta property="og:url" content="https://kpipusatalumni.vercel.app/">
     <meta property="og:site_name" content="Pusat Alumni UPSI">
     <meta property="og:title" content="Dashboard KPI Pusat Alumni UPSI">
-    <meta property="og:description" content="Pantau prestasi KPI Pusat Alumni UPSI secara masa nyata — data suku tahunan, analitik, dan laporan komprehensif.">
+    <meta property="og:description" content="Pantau prestasi KPI Pusat Alumni UPSI secara masa nyata: data suku tahunan, analitik dan laporan komprehensif.">
     <meta property="og:image" content="https://kpipusatalumni.vercel.app/images/og-preview.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -473,8 +473,9 @@
                     <i class="fas fa-shield-alt" aria-hidden="true"></i>Sandaran Data
                 </p>
                 <p class="text-xs text-gray-600 mt-1 leading-relaxed">
-                    Muat turun salinan semua data (KPI, Takwim) bagi semua tahun sebagai satu fail JSON.
-                    Simpan di Google Drive pejabat. Tindakan ini tidak mengubah sebarang data.
+                    Muat turun salinan semua data (KPI, Takwim, Tugasan dokumen, senarai staf dan semakan aset)
+                    bagi semua tahun sebagai satu fail JSON. Fail ini mengandungi nama dan emel staf, jadi simpan
+                    di Google Drive pejabat yang tidak dikongsi umum. Tindakan ini tidak mengubah sebarang data.
                 </p>
                 <p id="backup-last" class="text-xs mt-1.5 font-semibold text-gray-500"></p>
                 <button id="backup-download-btn" type="button"
@@ -589,22 +590,22 @@
                     <div class="relative w-44 h-44">
                         <canvas id="focus-gauge-canvas"></canvas>
                         <div class="absolute inset-0 flex flex-col items-center justify-center">
-                            <p id="focus-kpi-pct" class="text-3xl font-extrabold text-gray-800 leading-none">—</p>
+                            <p id="focus-kpi-pct" class="text-3xl font-extrabold text-gray-800 leading-none">-</p>
                             <p class="text-xs text-gray-400 mt-1">daripada sasaran</p>
                         </div>
                     </div>
                 </div>
                 <!-- Name -->
-                <h2 id="focus-kpi-name" class="text-base font-bold text-center text-gray-800 mb-5 leading-snug px-4">—</h2>
+                <h2 id="focus-kpi-name" class="text-base font-bold text-center text-gray-800 mb-5 leading-snug px-4">-</h2>
                 <!-- Stats -->
                 <div class="grid grid-cols-2 gap-3 mb-4">
                     <div class="bg-gray-50 rounded-2xl p-3.5 text-center">
                         <p class="text-xs text-gray-400 font-medium mb-1">Pencapaian</p>
-                        <p id="focus-kpi-value" class="text-xl font-extrabold text-gray-800 leading-none">—</p>
+                        <p id="focus-kpi-value" class="text-xl font-extrabold text-gray-800 leading-none">-</p>
                     </div>
                     <div class="bg-gray-50 rounded-2xl p-3.5 text-center">
                         <p class="text-xs text-gray-400 font-medium mb-1">Sasaran</p>
-                        <p id="focus-kpi-target" class="text-xl font-extrabold text-gray-800 leading-none">—</p>
+                        <p id="focus-kpi-target" class="text-xl font-extrabold text-gray-800 leading-none">-</p>
                     </div>
                 </div>
                 <!-- Trend -->
@@ -1143,7 +1144,7 @@
                             <h3 class="text-lg font-bold text-gray-900" id="bulk-edit-modal-title">Edit Nilai Semua Suku</h3>
                             <button id="bulk-edit-modal-close" class="text-gray-500 hover:text-red-600 text-2xl font-bold">&times;</button>
                         </div>
-                        <p class="text-sm text-gray-600 mb-4" id="bulk-edit-kpi-name">KPI: —</p>
+                        <p class="text-sm text-gray-600 mb-4" id="bulk-edit-kpi-name">KPI: -</p>
                         <div class="space-y-3">
                             <div class="flex items-center gap-3">
                                 <label class="w-20 text-sm font-semibold text-gray-700 flex-shrink-0" for="bulk-q1-input">Suku 1</label>
@@ -1214,7 +1215,7 @@
         </div>
 
         <!-- Load Main Script as Module -->
-        <script type="module" src="js/main.js?v=8.4"></script>
+        <script type="module" src="js/main.js?v=8.5"></script>
 </body>
 
 </html>

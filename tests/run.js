@@ -984,6 +984,54 @@ const scenarios = {
         await ctx.close();
     },
 
+    // The full backup also carries Tugasan dokumen (+ its public copy), the
+    // staff list and the whole asset check. Reads only. A private part this
+    // account cannot read is named in the file and the toast; the rest saves.
+    async 'full backup private data'() {
+        const save = async (page) => {
+            const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.click('#backup-download-btn')]);
+            fs.mkdirSync(DL_DIR, { recursive: true });
+            const file = path.join(DL_DIR, 'penuh-' + dl.suggestedFilename());
+            await dl.saveAs(file);
+            await page.waitForTimeout(200);
+            return JSON.parse(fs.readFileSync(file, 'utf8'));
+        };
+        let { ctx, page } = await open({ admin: true, tugasan: true, aset: true });
+        let json = await save(page);
+        assert.deepEqual(Object.keys(json.years), ['2025', '2026']);
+        assert.deepEqual(Object.keys(json.years['2025']), ['tugasan']);
+        assert.deepEqual(Object.keys(json.years['2026']), ['kpi', 'takwim', 'meta', 'tugasan', 'dokumenAwam']);
+        assert.equal(json.years['2026'].tugasan.programs[0].name, 'Kembara Alumni Johor');
+        assert.equal(json.years['2026'].tugasan.programs[0].tasks.length, 3);
+        assert.equal(json.years['2026'].dokumenAwam.programs[0].docs[0].link, 'https://forms.gle/johor');
+        assert.deepEqual(json.tugasanStaf.staf.map(s => s.nama), ['Aminah Yusof', 'Hafiz Rahman']);
+        assert.equal(Object.keys(json.aset.aset).length, 8);
+        assert.equal(json.aset.aset[encodeURIComponent('KK/15/03/6940/107011')].keterangan, 'RAK CD');
+        assert.deepEqual(Object.keys(json.aset.bilik), ['PP-AB-02-03', 'PP-AB-02-04', 'PP-AS-02-14']);
+        assert.equal(json.aset.tetapan.umum.kitaran_aktif, 'k-1');
+        assert.deepEqual(Object.keys(json.aset.kitaran), ['k-0', 'k-1']);
+        assert.equal(json.aset.semakan['k-1'][encodeURIComponent('030-PO210700064-A00001')].catatan, 'Skrin retak');
+        assert.equal(Object.keys(json.aset.semakan['k-0']).length, 2);
+        assert.deepEqual(json.tidakDisertakan, []);
+        // 6 KPI/Takwim/meta + 2 tugasan + 1 dokumen awam + 1 staf + 8 aset
+        // + 3 bilik + 1 tetapan + 2 kitaran + 4 semakan
+        assert.equal(await toast(page), 'Sandaran dimuat turun (2 tahun, 28 dokumen).');
+        await noWrites(page);
+        assert.deepEqual(await asetOps(page), []);
+        assert.deepEqual(page.__errors, []);
+        await ctx.close();
+
+        ({ ctx, page } = await open({ admin: true, tugasan: true, aset: true, asetDenied: true }));
+        json = await save(page);
+        assert.equal(json.aset, null);
+        assert.deepEqual(json.tidakDisertakan, ['data aset']);
+        assert.equal(json.years['2026'].tugasan.programs.length, 1);
+        assert.equal(await toast(page), 'Sandaran dimuat turun (2 tahun, 10 dokumen), tetapi data aset tidak dapat dibaca dan tiada dalam fail.');
+        await noWrites(page);
+        assert.deepEqual(page.__errors, []);
+        await ctx.close();
+    },
+
     // SESSION persistence on login, idle logout after 30 minutes
     async 'admin session'() {
         let { ctx, page } = await open({});
@@ -1140,21 +1188,52 @@ const scenarios = {
         await ctx.close();
     },
 
-    // Poster sambutan: only on 12-13/11/2026 (or ?sambutan=1), once per session, fits the screen
+    // Poster sambutan. No poster is set in the app now (welcome.js WELCOME =
+    // null): nothing shows, even on the old audit day or with ?sambutan=1.
+    // The layout checks run on a test poster for 12-13/11/2026: welcome.js
+    // served with a test entry, and an SVG of the poster's size as the image.
     async 'welcome poster'() {
-        const POSTER = 'sambutan-audit-2026.webp';
+        const POSTER = 'poster-ujian.svg';
         const track = (page) => { const reqs = []; page.on('request', r => { if (r.url().includes(POSTER)) reqs.push(r.url()); }); return reqs; };
+        const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'welcome.js'), 'utf8');
+        if (/const WELCOME = null;/.test(src)) {
+            for (const opts of [{ time: '2026-11-13T08:30:00' }, { path: '/index.html?sambutan=1' }]) {
+                const { ctx, page } = await open(opts);
+                const images = [];
+                page.on('request', r => { if (r.url().includes('/images/sambutan')) images.push(r.url()); });
+                await page.reload(); await page.waitForTimeout(1500);
+                assert.equal(await page.isVisible('#welcome-overlay'), false, `poster shown with ${JSON.stringify(opts)}`);
+                assert.equal(await page.getAttribute('#welcome-poster', 'src'), null);
+                assert.deepEqual(images, []);
+                assert.equal(await page.evaluate(() => document.body.classList.contains('modal-open')), false);
+                assert.deepEqual(page.__errors, []);
+                await ctx.close();
+            }
+        }
+        const TEST_POSTER = {
+            key: 'ujian-2026', from: '2026-11-12', until: '2026-11-13', image: 'images/' + POSTER,
+            kicker: 'Lawatan ujian · Jumaat, 13/11/2026', title: 'Selamat datang ke Pusat Alumni UPSI',
+            text: 'Terima kasih atas kunjungan sempena lawatan ujian ISO 9001:2015.',
+            note: 'Prestasi KPI Pusat Alumni 2026', alt: 'Poster ujian lawatan pada 13 November 2026'
+        };
+        const testSrc = src.replace(/const WELCOME = (?:null|\{[\s\S]*?\n\});/, `const WELCOME = ${JSON.stringify(TEST_POSTER)};`);
+        assert.notEqual(testSrc, src, 'welcome.js has no WELCOME entry to swap for the test poster');
+        const routes = [
+            ['**/js/welcome.js*', (route) => route.fulfill({ body: testSrc, contentType: 'application/javascript' })],
+            ['**/images/' + POSTER, (route) => route.fulfill({ contentType: 'image/svg+xml',
+                body: '<svg xmlns="http://www.w3.org/2000/svg" width="1414" height="2000"><rect width="1414" height="2000" fill="#1747A6"/></svg>' })]
+        ];
         // Outside the dates: hidden, and the image is never downloaded
         for (const time of ['2026-10-29T10:00:00', '2026-11-11T23:59:00', '2026-11-14T00:00:30']) {
-            const { ctx, page } = await open({ time });
+            const { ctx, page } = await open({ time, routes });
             assert.equal(await page.isVisible('#welcome-overlay'), false, `poster shown on ${time}`);
             assert.equal(await page.getAttribute('#welcome-poster', 'src'), null);
             await ctx.close();
         }
         // Audit day, desktop: shown with alt text, the dashboard loaded behind it
-        let { ctx, page } = await open({ time: '2026-11-13T08:30:00' });
+        let { ctx, page } = await open({ time: '2026-11-13T08:30:00', routes });
         assert.equal(await page.isVisible('#welcome-overlay'), true);
-        assert.match(await page.getAttribute('#welcome-poster', 'alt'), /Sarasvathy.*13 November 2026.*ISO 9001:2015/);
+        assert.equal(await page.getAttribute('#welcome-poster', 'alt'), TEST_POSTER.alt);
         assert.equal(await page.evaluate(() => document.activeElement.id), 'welcome-enter-btn');
         assert.equal(await page.evaluate(() => document.body.classList.contains('modal-open')), true);
         const fit = await page.evaluate(() => {
@@ -1166,8 +1245,8 @@ const scenarios = {
         assert.ok(fit.bottom <= 900, 'button visible without scrolling');
         assert.equal(fit.loaded, 1414);
         assert.equal(await page.textContent('#welcome-title'), 'Selamat datang ke Pusat Alumni UPSI');
-        assert.equal(await page.textContent('#welcome-kicker'), 'Lawatan audit · Jumaat, 13/11/2026');
-        assert.match(await page.textContent('#welcome-text'), /sempena Audit Pensijilan Semula ISO 9001:2015/);
+        assert.equal(await page.textContent('#welcome-kicker'), TEST_POSTER.kicker);
+        assert.equal(await page.textContent('#welcome-text'), TEST_POSTER.text);
         await shot(page, 'welcome-desktop');
         // Projector sizes: words beside the poster, whole poster and button on screen
         const layout = () => page.evaluate(() => {
@@ -1197,7 +1276,7 @@ const scenarios = {
         assert.deepEqual(page.__errors, []);
         await ctx.close();
         // Phone, day before: full width, button on screen; Escape closes it
-        ({ ctx, page } = await open({ mobile: true, time: '2026-11-12T09:00:00' }));
+        ({ ctx, page } = await open({ mobile: true, time: '2026-11-12T09:00:00', routes }));
         const reqs = track(page);
         assert.equal(await page.isVisible('#welcome-overlay'), true);
         const phone = await page.evaluate(() => ({
@@ -1218,7 +1297,7 @@ const scenarios = {
         assert.equal(reqs.length, 0, 'no extra poster download after load');
         await ctx.close();
         // ?sambutan=1 shows it on any day; a click beside the poster closes it
-        ({ ctx, page } = await open({ path: '/index.html?sambutan=1' }));
+        ({ ctx, page } = await open({ path: '/index.html?sambutan=1', routes }));
         assert.equal(await page.isVisible('#welcome-overlay'), true);
         await page.mouse.click(40, 450); await page.waitForTimeout(200);
         assert.equal(await page.isVisible('#welcome-overlay'), false);

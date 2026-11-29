@@ -928,11 +928,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const card = ring.closest('.kpi-card');
             if (!card) return;
             const name  = card.querySelector('.kpi-name')?.textContent || '';
-            const value = card.querySelector('.animated-value')?.textContent || '—';
+            const value = card.querySelector('.animated-value')?.textContent || '-';
             const target = card.querySelector('.kpi-target-display')?.textContent?.replace(/^\/\s*/, '').trim() || '-';
-            const pct   = card.querySelector('.kpi-percentage-display')?.textContent || '—';
+            const pct   = card.querySelector('.kpi-percentage-display')?.textContent || '-';
             const trend = card.querySelector('.kpi-trend');
-            const trendTxt = trend ? trend.textContent.trim() : '—';
+            const trendTxt = trend ? trend.textContent.trim() : '-';
             const trendClr = trend && trend.classList.contains('kpi-trend-chip-up') ? '#4ade80'
                            : trend && trend.classList.contains('kpi-trend-chip-down') ? '#f87171' : '#9ca3af';
 
@@ -943,7 +943,7 @@ document.addEventListener('DOMContentLoaded', () => {
             pctEl.textContent = pct;
             const pctNum = parseFloat(pct);
             pctEl.style.color = pctNum >= 75 ? '#4ade80' : pctNum >= 30 ? '#fbbf24' : '#f87171';
-            getEl('tooltip-trend').textContent = trendTxt || '—';
+            getEl('tooltip-trend').textContent = trendTxt || '-';
             getEl('tooltip-trend').style.color = trendClr;
 
             tooltip.classList.remove('hidden');
@@ -1735,14 +1735,14 @@ document.addEventListener('DOMContentLoaded', () => {
                             : Math.floor(val).toLocaleString();
                     const targetStr = typeof kpi.target === 'number'
                         ? kpi.target.toLocaleString('en-US')
-                        : (kpi.target || '—');
+                        : (kpi.target || '-');
                     return [
                         idx + 1,
                         kpi.name,
                         valStr,
                         targetStr,
                         `${pct.toFixed(2)}%`,
-                        kpi.trend || '—',
+                        kpi.trend || '-',
                         STATUS_LABEL[statusTier(kpiStatusPct(kpi, pct))],
                     ];
                 }),
@@ -2081,10 +2081,10 @@ document.addEventListener('DOMContentLoaded', () => {
             // Same number format as the card: thousands separator, RM, %.
             const targetStr = typeof kpi.target === 'number'
                 ? (kpi.isCurrency ? 'RM ' : '') + kpi.target.toLocaleString('en-US') + (kpi.isPercentage ? '%' : '')
-                : (kpi.target || '—');
+                : (kpi.target || '-');
             const iconBg    = { good: 'bg-green-50',   ok: 'bg-amber-50',   bad: 'bg-red-50' }[tier];
             const iconClr   = { good: 'text-green-600', ok: 'text-amber-600', bad: 'text-red-600' }[tier];
-            const trendTxt  = kpi.trend || '—';
+            const trendTxt  = kpi.trend || '-';
             const trendClr  = kpi.trendColor || 'text-gray-400';
 
             const tr = document.createElement('tr');

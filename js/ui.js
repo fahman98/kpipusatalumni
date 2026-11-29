@@ -39,7 +39,7 @@ export function escapeHtml(str) {
 function bulanOptionsHTML(qNum, selectedBulan) {
     const mStart = (qNum - 1) * 3 + 1;
     const mEnd = qNum * 3;
-    let html = '<option value="">— Bulan —</option>';
+    let html = '<option value="">Pilih bulan</option>';
     for (let m = mStart; m <= mEnd; m++) {
         html += `<option value="${m}"${selectedBulan === m ? ' selected' : ''}>${BULAN_FULL[m]}</option>`;
     }
