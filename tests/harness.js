@@ -38,6 +38,9 @@ function startServer() {
 //   todos, tugasan,
 //   rulesOpen
 //   aset, asetRulesOpen  seed the asset check / aset rules not deployed
+//   asetDenied           the aset collections refuse every read
+//   routes               [[urlGlob, handler]] registered after the default
+//                        routes, so they win (e.g. a test version of a file)
 //   mobile               390x844 touch viewport instead of 1366x900
 //   time                 ISO string; null leaves the real clock alone
 //   clock                'fixed' (Date pinned, timers run) | 'install' (fully
@@ -49,7 +52,7 @@ function startServer() {
 async function openApp(browser, base, opts = {}) {
     const {
         admin = false, adminEmail = null, with2025 = false, todos = false, tugasan = false, rulesOpen = false,
-        aset = false, asetRulesOpen = false, mobile = false, time = DEFAULT_TIME,
+        aset = false, asetRulesOpen = false, asetDenied = false, routes = [], mobile = false, time = DEFAULT_TIME,
         clock = 'fixed', blockFirebase = false, dark = false, userAgent = undefined, path: urlPath = '/'
     } = opts;
     const ctx = await browser.newContext({
@@ -60,11 +63,11 @@ async function openApp(browser, base, opts = {}) {
         // A registered sw.js would serve later requests itself, around these routes
         serviceWorkers: 'block'
     });
-    await ctx.addInitScript(([a, w, t, g, r, e, s, so]) => {
+    await ctx.addInitScript(([a, w, t, g, r, e, s, so, sd]) => {
         window.__ADMIN = a; window.__WITH2025 = w; window.__TODOS = t; window.__TUGASAN = g; window.__RULES_OPEN = r;
-        window.__ASET = s; window.__ASET_RULES_OPEN = so;
+        window.__ASET = s; window.__ASET_RULES_OPEN = so; window.__ASET_DENIED = sd;
         if (e) window.__ADMIN_EMAIL = e;
-    }, [admin, with2025, todos, tugasan, rulesOpen, adminEmail, aset, asetRulesOpen]);
+    }, [admin, with2025, todos, tugasan, rulesOpen, adminEmail, aset, asetRulesOpen, asetDenied]);
     await ctx.route('**/*', async (route) => {
         const u = route.request().url();
         if (u === base + '/' || u.startsWith(base + '/index.html')) {
@@ -86,6 +89,7 @@ async function openApp(browser, base, opts = {}) {
         if ((m = u.match(/@phosphor-icons\/web@2\.1\.1\/(.*)$/))) return route.fulfill({ path: path.join(NM, '@phosphor-icons/web', m[1]) });
         return route.abort();   // fonts and anything else external
     });
+    for (const [glob, handler] of routes) await ctx.route(glob, handler);
     const page = await ctx.newPage();
     page.__errors = [];
     page.on('pageerror', e => page.__errors.push(e.message));

@@ -20,7 +20,7 @@ descriptions of PR #2 to #8.
 - The owner cannot easily re-enter lost data. Never write to live Firestore
   from a session, and never press reset / delete in a live app.
 - Test with `tests/` (see `tests/README.md`): `cd tests && npm install`
-  once, then `node run.js` (41 scenarios, ~6 min) against `mock-firebase.js`,
+  once, then `node run.js` (42 scenarios, ~6 min) against `mock-firebase.js`,
   which records every write instead of sending it. Clock pinned to
   29/10/2026. Add a scenario to `tests/run.js` for each behaviour change;
   extend the mock's seed data rather than touching live data. The proxy
@@ -105,6 +105,13 @@ descriptions of PR #2 to #8.
   everything else is per year already, so a new year needs no code.
 - Admin session: SESSION persistence + idle logout after 30 min (warn at 28).
 - Full backup button reads years from `BACKUP_FIRST_YEAR` (2020) to next year.
+  Since 29/11/2026 the file also holds, per year, `tugasan` and
+  `dokumenAwam`, and once `tugasanStaf` and `aset` (`readAsetBackup` in
+  aset-api.js: master, bilik, tetapan, kitaran, semakan per cycle); not
+  `tugasan/robot` or audit-logs. A private part the account cannot read
+  is listed in `tidakDisertakan` and named in the toast (mock flag
+  `asetDenied`); the rest still downloads. The UI says the file holds
+  staff names and emails, so keep it in a non-public Drive.
 - Logos are 240px-tall 256-colour PNGs. App icon (since 01/11/2026): three
   rising white bars + gold target line (`#FFC24B`) on `#1747A6`, drawn as SVG
   and rendered to every PNG size; maskable keeps all marks inside the 80%
@@ -291,10 +298,13 @@ descriptions of PR #2 to #8.
   image src is set by the script so it is not downloaded on other days, and
   it is not precached. Closes by "Masuk ke Dashboard", a click beside the
   poster or Escape (listed first in ui.js `topOpenModal`). First use: ISO
-  9001:2015 re-certification audit, shown 12-13/11/2026 with
-  `images/sambutan-audit-2026.webp` (owner approved the auditor's name and
-  photo). After the visit, delete that image (still reachable by URL) and
-  the `WELCOME` entry or point it at the next poster.
+  9001:2015 re-certification audit, 12-13/11/2026. Since 29/11/2026 no
+  poster is set (`WELCOME = null`, the comment in welcome.js shows the
+  entry to fill in) and that image is deleted (it stays in git history:
+  the repo is public). Scenario "welcome poster" checks nothing shows while
+  WELCOME is null, and runs the layout checks on a test poster (welcome.js
+  served with a test entry and an SVG image, harness option `routes`).
+  After each visit, delete the image and set WELCOME back to null.
 
 - Tugasan dokumen (since 15/11/2026, `js/tugasan.js`) covers every
   programme of the dated KPIs `TUGASAN_KPI_IDS` = kembara, bicara, ziarah

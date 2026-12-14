@@ -58,7 +58,7 @@ function actionInfo(entry) {
     return ACTIONS[entry.action] || { label: entry.action || 'Tindakan', icon: 'fa-circle', tone: 'edit' };
 }
 
-const fmtNum = (v) => (typeof v === 'number' ? v.toLocaleString('en-US') : (v == null || v === '' ? '—' : String(v)));
+const fmtNum = (v) => (typeof v === 'number' ? v.toLocaleString('en-US') : (v == null || v === '' ? '-' : String(v)));
 
 function findKpi(kpiId) {
     for (const q of ['q1', 'q2', 'q3', 'q4']) {
@@ -87,7 +87,7 @@ function kpiName(d) {
 
 function formatWhen(ts) {
     const d = ts && typeof ts.toDate === 'function' ? ts.toDate() : (ts ? new Date(ts) : null);
-    if (!d || isNaN(d)) return '—';
+    if (!d || isNaN(d)) return '-';
     const date = d.toLocaleDateString('en-GB');
     const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     return `${date}, ${time}`;

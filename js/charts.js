@@ -220,7 +220,7 @@ export async function showHistoryChart(kpiId, triggerElement) {
             barColors.push(statusHex(statusPct));
         });
 
-        const fmt = (v) => v == null ? '—'
+        const fmt = (v) => v == null ? '-'
             : isPercentage ? `${Number(v).toFixed(1)}%`
             : isCurrency ? `RM ${Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 })}`
             : Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 });

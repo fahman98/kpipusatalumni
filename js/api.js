@@ -8,6 +8,7 @@ import {
     hideLoading,
     showConfirmModal
 } from './ui.js';
+import { readAsetBackup } from './aset-api.js';
 
 // Cache Exported
 export let kpiDataCache = {};
@@ -630,10 +631,15 @@ function downloadJson(filename, payload) {
 }
 
 // --- FULL BACKUP (admin, read-only) ---------------------------------------
-// One JSON file with every year's KPI quarters, Takwim and "last updated"
-// marker, for the admin to keep off-site (e.g. the office Google Drive). It
-// only READS. The client SDK can't list collections, so it walks a fixed
-// year range; years with no documents are left out of the file.
+// One JSON file for the admin to keep off-site (e.g. the office Google
+// Drive). It only READS. Per year: KPI quarters, Takwim, the "last updated"
+// marker, Tugasan dokumen and its public copy (dokumen-awam). Once: the
+// staff list (tugasanStaf) and the whole asset check (aset). The client SDK
+// can't list collections, so it walks a fixed year range; years with no
+// documents are left out of the file. The robot's last-run note
+// (tugasan/robot) is left out: the robot rewrites it every morning.
+// A private part this account cannot read is named in `tidakDisertakan`
+// and in the toast; the rest still downloads.
 export const BACKUP_FIRST_YEAR = 2020;
 
 export async function downloadFullBackup() {
@@ -644,12 +650,20 @@ export async function downloadFullBackup() {
         const base = `artifacts/${getAppId()}/public/data`;
         const lastYear = new Date().getFullYear() + 1;
         const years = {};
+        const missing = [];
         let docCount = 0;
+        const privateGet = (ref, label) => ref.get().catch((e) => {
+            console.warn(`Backup: ${label} unreadable`, e);
+            if (!missing.includes(label)) missing.push(label);
+            return null;
+        });
         for (let y = BACKUP_FIRST_YEAR; y <= lastYear; y++) {
-            const [quarters, takwim, meta] = await Promise.all([
+            const [quarters, takwim, meta, tugasan, awam] = await Promise.all([
                 Promise.all(ALL_QUARTERS.map(i => db.collection(`${base}/kpi-${y}`).doc(`q${i}`).get())),
                 db.collection(`${base}/takwim-${y}`).doc('main').get(),
-                db.collection(`${base}/meta`).doc(String(y)).get()
+                db.collection(`${base}/meta`).doc(String(y)).get(),
+                privateGet(tugasanRef(y), 'tugasan dokumen'),
+                dokumenAwamRef(y).get()
             ]);
             const kpi = {};
             quarters.forEach((snap, idx) => { if (snap.exists) { kpi[`q${idx + 1}`] = snap.data(); docCount++; } });
@@ -657,7 +671,20 @@ export async function downloadFullBackup() {
             if (Object.keys(kpi).length) entry.kpi = kpi;
             if (takwim.exists) { entry.takwim = takwim.data(); docCount++; }
             if (meta.exists) { entry.meta = meta.data(); docCount++; }
+            if (tugasan && tugasan.exists) { entry.tugasan = tugasan.data(); docCount++; }
+            if (awam.exists) { entry.dokumenAwam = awam.data(); docCount++; }
             if (Object.keys(entry).length) years[y] = entry;
+        }
+        const staf = await privateGet(tugasanRef('staf'), 'senarai staf');
+        if (staf && staf.exists) docCount++;
+        let aset = null;
+        try {
+            aset = await readAsetBackup();
+            ['aset', 'bilik', 'tetapan', 'kitaran'].forEach(k => { docCount += Object.keys(aset[k]).length; });
+            Object.values(aset.semakan).forEach(list => { docCount += Object.keys(list).length; });
+        } catch (e) {
+            console.warn('Backup: aset unreadable', e);
+            missing.push('data aset');
         }
         if (!docCount) {
             showToastNotification("Tiada data dijumpai untuk disandarkan.", "danger");
@@ -669,10 +696,15 @@ export async function downloadFullBackup() {
             app: getAppId(),
             exportedAt: now.toISOString(),
             exportedBy: (firebase.auth().currentUser || {}).email || null,
-            years
+            years,
+            tugasanStaf: staf && staf.exists ? staf.data() : null,
+            aset,
+            tidakDisertakan: missing
         });
-        if (ok) showToastNotification(`Sandaran dimuat turun (${Object.keys(years).length} tahun, ${docCount} dokumen).`, "success");
-        else showToastNotification("Fail sandaran gagal dihasilkan.", "danger");
+        const done = `Sandaran dimuat turun (${Object.keys(years).length} tahun, ${docCount} dokumen)`;
+        if (!ok) showToastNotification("Fail sandaran gagal dihasilkan.", "danger");
+        else if (missing.length) showToastNotification(`${done}, tetapi ${missing.join(', ')} tidak dapat dibaca dan tiada dalam fail.`, "danger");
+        else showToastNotification(`${done}.`, "success");
         return ok;
     } catch (e) {
         console.error("downloadFullBackup error:", e);

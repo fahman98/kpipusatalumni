@@ -291,7 +291,7 @@ function openDetailModal(record) {
     const modal = ensureDetailModal();
     const qk = bulanToQuarterKey(record.bulan);
     const suku = SUKU.find(s => s.key === qk);
-    const bulanName = record.bulan ? (BULAN_FULL[parseInt(record.bulan, 10)] || '—') : 'Tidak Dinyatakan';
+    const bulanName = record.bulan ? (BULAN_FULL[parseInt(record.bulan, 10)] || '-') : 'Tidak Dinyatakan';
     const sukuLabel = suku ? `${suku.label} · ${suku.range}` : 'Tidak Dinyatakan';
 
     modal.querySelector('#penjanaan-detail-body').innerHTML = `
